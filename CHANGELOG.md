@@ -13,6 +13,10 @@ Starts at 1.2.0 — earlier releases predate this file.
   language that writes decimals with a comma (German, French, Dutch and most of
   Europe), the copied coordinates came out as `0,5 -60,0 0,5`, which `/tp` and every
   other command reject. Numbers now always use a dot.
+- **`fabric-command-api-v2` could show up as a server plugin.** Fabric API copies your
+  own client commands into the server's command list so they tab-complete, and the
+  plugin scan sometimes read one of them as the server's. Client commands are now
+  ignored.
 
 ## 1.3.0
 

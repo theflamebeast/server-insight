@@ -108,6 +108,34 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 		if (!detected.contains("testplugin")) {
 			throw new AssertionError("command-tree scan missed the testplugin: namespace, found: " + detected);
 		}
+
+		assertClientCommandsNotCountedAsPlugins(context);
+	}
+
+	/**
+	 * Fabric API copies the CLIENT's own commands into the server's tree, among them its
+	 * "fabric-command-api-v2:client" help command. Whether the scan saw them depended on
+	 * which TAIL inject ran first, so this rescans the merged tree to make the case
+	 * deterministic, and checks the client node really is in it before trusting the result.
+	 */
+	private static void assertClientCommandsNotCountedAsPlugins(ClientGameTestContext context) {
+		Set<String> detected = context.computeOnClient(mc -> {
+			var merged = ((CommandBoxAccessor) mc.getConnection().commandSuggestions()).serverinsight$dispatcher();
+			if (merged.getRoot().getChild("fabric-command-api-v2:client") == null) {
+				throw new AssertionError("precondition: Fabric's client command is not in the merged tree");
+			}
+			ServerInsightRuntime.INSTANCE.onCommandTree(merged);
+			return ServerInsightRuntime.INSTANCE.plugins().combinedPlugins();
+		});
+
+		if (detected.contains("fabric-command-api-v2")) {
+			throw new AssertionError("a client-side command was reported as a server plugin: " + detected);
+		}
+
+		// Control: the real server plugin survives the filter.
+		if (!detected.contains("testplugin")) {
+			throw new AssertionError("filtering client commands also dropped the server's testplugin: " + detected);
+		}
 	}
 
 	/**

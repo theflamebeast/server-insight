@@ -3,6 +3,7 @@ package dev.flamebeast.serverinsight.state;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import dev.flamebeast.serverinsight.detect.CommandFingerprints;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket;
@@ -104,8 +105,16 @@ public final class PluginScanner {
 			return;
 		}
 
+		// Fabric API copies the client's own commands into this tree so they tab-complete,
+		// "fabric-command-api-v2:client" among them. They say nothing about the server.
+		CommandDispatcher<?> clientCommands = ClientCommands.getActiveDispatcher();
+
 		for (CommandNode<?> node : root.getChildren()) {
 			String name = node.getName();
+			if (clientCommands != null && clientCommands.getRoot().getChild(name) != null) {
+				continue;
+			}
+
 			String lower = name.toLowerCase(Locale.ROOT);
 
 			if (PROBE_ALIASES.contains(lower) && probeAliases.size() < MAX_PROBES) {
