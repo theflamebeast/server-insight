@@ -12,7 +12,7 @@
 # unfixed area is not a passed gate. Delete one only when its fix is committed.
 # (This header deliberately does not start with the marker, so the grep that
 # collects those blocks does not match the instructions describing them.)
-360b7c1
+5621bd2
 
 # Trial log (which reviewer finds real bugs):
 #   2026-11-10  /codex:review --base 1410dd7 (up to 6f741f1, 10 commits, 25 files):
@@ -28,6 +28,7 @@
 #     the constructor so never null, mouseX()/mouseY() is what vanilla's own ping
 #     tooltip in the same method uses); 1 recorded below. Give that agent a Bash
 #     tool next time, or do the bytecode half myself.
+#   2026-12-08  locale fix, c8ef9c8..5621bd2: Codex, no findings.
 
 # OPEN: the command tree can arrive in the CONFIGURATION phase (Claude reviewer,
 #   2026-12-08). 26.4 registers ClientboundCommandsPacket in ConfigurationProtocols

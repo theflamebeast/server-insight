@@ -18,8 +18,7 @@ well it's ticking. One command, no server-side install.
 - **Server software**: identifies Paper / Purpur / Folia / Spigot / Fabric / Forge / vanilla from the
   brand, with version, and tells you whether the server can run plugins at all. Detects when you're
   connected through BungeeCord, Waterfall or Velocity.
-- **Server-side mods**: lists mods the server declares network channels for — something no other
-  client-side mod surfaces
+- **Server-side mods**: lists mods the server declares network channels for
 - **Plugins**, detected three ways and labelled by confidence:
   - Reads namespaces from the command tree
   - Tab-completes every plugin-listing command the server advertises (`/version`, `/plugins`, `/pl`, …)

@@ -7,12 +7,30 @@ permission level, your own gamemode/ping/coords, world dimension/biome/time/weat
 an estimated TPS, and a best-effort list of server plugins.
 
 **It is client-only and it never needs to be installed on the server.** Everything
-it reports comes from packets the vanilla client already receives, plus exactly one
-user-triggered probe (see "The plugin scan is the only thing we send").
+it reports comes from packets the vanilla client already receives, plus the
+tab-completion probes the user triggers by running the command (see "The probes
+are the only thing we send to the Minecraft server") and the geolocation lookups
+behind the server-list flags (see "Geolocation is the one thing that leaves the
+Minecraft connection").
 
 Published on Modrinth: https://modrinth.com/mod/server-insight
 
 Shared workflow rules: ~/.claude/CLAUDE.md § Every repo. This file only holds what is local.
+
+## Tech stack
+
+Fabric, client-only, Mojang names (the game is unobfuscated since 26.1). Java 25,
+set by Minecraft, not by us. The versions live in the six files listed under
+"Porting to a new Minecraft version"; read them there rather than from here. What
+bites:
+
+- **Mixins are the risk.** Every Minecraft release can rename or MOVE a target
+  without the build noticing (see the Workflow section).
+- **The gametest is the only test.** No unit tests; `detect/` and
+  `GeoLocator.interpret` are pure so the gametest can pin them offline.
+- **CI renders with software Vulkan**, because OpenGL fails on the runner. A local
+  NVIDIA Vulkan driver can crash the gametest in vanilla code; the control is
+  `-PgraphicsBackend=opengl` (see the `minecraft-port` skill).
 
 ## Architecture
 
@@ -239,6 +257,7 @@ Compatibility section). All six must agree.
 ```bash
 ./gradlew build              # compile + remap + jar
 ./gradlew runClientGameTest  # boots a real client + dedicated server, ~2 min. THE gate.
+./gradlew runClientGameTest -PgraphicsBackend=opengl  # same, on OpenGL: the driver control
 ./gradlew runClient          # interactive dev client, for looking at things yourself
 ./gradlew genSources         # decompile MC when you need to read vanilla code
 ```
@@ -250,7 +269,7 @@ breaks — run it before calling any change to detection, formatting, or the
 Minecraft version done. CI runs it on every push. Since 26.3 OpenGL fails on the runner and the client
 falls back to Mesa's software Vulkan — see the comment in `build.yml`.
 
-- **Use `./gradlew`, never a bare `javac`/`java`.** `java` on PATH here is 24;
+- **Use `./gradlew`, never a bare `javac`/`java`.** `java` on PATH here is 21;
   `JAVA_HOME` points at Adoptium **25**, which is what the build needs. The
   wrapper honours `JAVA_HOME`; your shell doesn't.
 - **`bin/` is stale Eclipse output.** Gitignored, not the build output, ignore it.
@@ -314,7 +333,7 @@ it passed.
 ✅ Build — ./gradlew build, BUILD SUCCESSFUL
 ✅ Gametest — ./gradlew runClientGameTest, BUILD SUCCESSFUL
 ⏳ Multiplayer — detection change unverified against a real server
-⏳ Review — /code-review is user-only. Self-reviewed the 2-file diff
+✅ Review — Codex review --base 360b7c1, no findings
 ✅ Committed — 8db830b
 ✅ Pushed — origin/main
 ❌ CI — still running, not yet green
@@ -333,10 +352,11 @@ it passed.
 - **Why the gate matters here:** with no unit tests and a release channel
   pointing at real users, it is the only thing that hunts correctness bugs before
   they ship.
-- **Default effort `high`; `max` for mixins and anything on the release path.** This
-  ships to real users on Modrinth and a bad mixin target crashes a client on launch.
-- **Areas worth naming in the handoff, in prose** — paths are not an argument: the
-  `mixin` package, `detect` (the three confidence tiers), and `text` (where an
-  estimate must be labelled as one).
-- **Branch `main`, committed straight to it**, so a pushed branch has no diff — pass
-  the sha from `.claude/last-reviewed` as the base ref.
+- **High stakes here, so a change to them also gets the Claude reviewer agent:**
+  the `mixin` package (a bad target crashes a client on launch) and anything on the
+  release path. Give that agent a shell, or check its bytecode questions yourself:
+  without one it cannot open the game jar and returns risks instead of answers.
+- **Areas to name for any reviewer:** `mixin`, `detect` (the three confidence
+  tiers), and `text` (where an estimate must be labelled as one).
+- **Branch `main`, committed straight to it.** Review the range from the sha in
+  `.claude/last-reviewed` to `HEAD`.

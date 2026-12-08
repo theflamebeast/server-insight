@@ -3,6 +3,17 @@
 Notable changes per release, written for players rather than for the commit log.
 Starts at 1.2.0 — earlier releases predate this file.
 
+## Unreleased
+
+**Minecraft 26.4.** Requires Fabric Loader 0.20.1+ and Java 25+.
+
+### Fixed
+
+- **Coordinates and TPS used a comma on many systems.** On a computer set to a
+  language that writes decimals with a comma (German, French, Dutch and most of
+  Europe), the copied coordinates came out as `0,5 -60,0 0,5`, which `/tp` and every
+  other command reject. Numbers now always use a dot.
+
 ## 1.3.0
 
 **Minecraft 26.3.** Requires Fabric Loader 0.20.1+ and Java 25+.
