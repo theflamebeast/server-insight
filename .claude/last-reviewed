@@ -12,7 +12,7 @@
 # unfixed area is not a passed gate. Delete one only when its fix is committed.
 # (This header deliberately does not start with the marker, so the grep that
 # collects those blocks does not match the instructions describing them.)
-68cd879
+360b7c1
 
 # Trial log (which reviewer finds real bugs):
 #   2026-11-10  /codex:review --base 1410dd7 (up to 6f741f1, 10 commits, 25 files):
@@ -21,3 +21,22 @@
 #     flag HOVER. Reproduced in the gametest, fixed in the 1.3.0 commit.
 #   2026-11-10  /codex:review --base fcbd81c (root commit up to 68cd879, the whole
 #     codebase, 289 files): no findings.
+#   2026-12-08  26.4 port, 68cd879..360b7c1: Codex (companion, review --base 68cd879)
+#     no findings. Claude feature-dev:code-reviewer: no verified bugs, but it had no
+#     shell, so it returned 4 risks it could not check against bytecode. Checked
+#     with javap: 3 fine (no override of handleCommands, commandSuggestions set in
+#     the constructor so never null, mouseX()/mouseY() is what vanilla's own ping
+#     tooltip in the same method uses); 1 recorded below. Give that agent a Bash
+#     tool next time, or do the bytecode half myself.
+
+# OPEN: the command tree can arrive in the CONFIGURATION phase (Claude reviewer,
+#   2026-12-08). 26.4 registers ClientboundCommandsPacket in ConfigurationProtocols
+#   and hands the tree to the play listener through CommonListenerCookie. If a
+#   server or proxy sends it there, ClientCommonPacketListenerMixin fires before
+#   JOIN, reset() on JOIN wipes it, and cmd: detection plus the probe list stay
+#   empty until the tree is re-sent. Not fixed: vanilla 26.4 sends it only in play
+#   (PlayerList.sendPlayerPermissionLevel -> Commands.sendCommands(ServerPlayer)),
+#   so it cannot be made to fail in the gametest, and a blind fix is untested
+#   code. The clean fix, when one is wanted: drop the handleCommands mixin and
+#   read mc.getConnection().commandSuggestions() when /serverinsight runs, which
+#   removes a mixin and is phase-proof by construction.
