@@ -2,9 +2,11 @@
 
 Client-side Fabric mod for Minecraft Java. Adds one command — `/serverinsight` —
 that dumps everything the client can *legitimately* infer about the server it is
-connected to: address, MOTD, brand, version/protocol, player count, difficulty,
-permission level, your own gamemode/ping/coords, world dimension/biome/time/weather,
-an estimated TPS, and a best-effort list of server plugins.
+connected to: address, MOTD, brand, version/protocol, player counts (tab list
+against the server-list ping), view and simulation distance, online mode and chat
+signing, difficulty, permission level, your own gamemode/ping/coords, world
+dimension/biome/time/weather, an estimated TPS, and a best-effort list of server
+mods and plugins.
 
 **It is client-only and it never needs to be installed on the server.** Everything
 it reports comes from packets the vanilla client already receives, plus the
@@ -36,8 +38,13 @@ bites:
 
 ```
 ServerInsightClient          entrypoint: command, reset on join/disconnect, tick hook, DNS kickoff
-command/ServerInsightCommand /serverinsight — reads state, formats, prints. All output lives here.
+command/ServerInsightCommand /serverinsight: picks the sections and their order, nothing else
+command/ServerSection        address, location, software, players, chunks, security, permissions
+command/PlayerSection        client (Java, FPS), you, gamemode, ping, position
+command/WorldSection         dimension, biome, time, weather, TPS
+command/PluginSection        server mods and plugins, with their confidence labels
 state/ServerInsightRuntime   enum singleton; owns all mutable state
+state/LoginAuth              online mode, captured during login (outlives the JOIN reset)
 state/TimingTracker          TPS from the gameTime counter in ClientboundSetTimePacket
 state/PluginScanner          plugin detection (command tree, sequential tab-completion probes, fingerprints)
 state/AddressResolver        async DNS, started on join so the command never blocks
@@ -51,8 +58,11 @@ mixin/EntryGeometryAccessor  interface mixin to reach the entry's layout accesso
 mixin/SelectionListAccessor  invoker for the list's protected scrollBarX()
 text/ChatFormat              branded prefix, gradient header, key/value lines
 text/LocationTooltip         the location hover, shared by the flag and the command
+text/Palette                 the RGB colours no ChatFormatting constant matches
 mixin/ClientPlayNetwork…Mixin  2 injects on ClientPacketListener: time, suggestions
 mixin/ClientCommonPacket…Mixin handleCommands, the command tree (moved here in 26.4)
+mixin/ClientHandshake…Mixin  login start + encryption request -> LoginAuth
+mixin/ClientPacketListenerAccessor  view/simulation distance, secure-chat flag
 mixin/CommandBoxAccessor     reaches the dispatcher inside the client's SuggestionBox
 ```
 
@@ -83,13 +93,15 @@ The mixin never formats and the command never touches packets. Keep it that way.
   state, it goes there and it gets cleared in `reset()`, which runs on join *and*
   on disconnect. Stale state leaking across a server switch is the
   obvious failure mode for a mod like this — a TPS reading from the last server
-  is worse than no reading.
+  is worse than no reading. **The one exception is `LoginAuth`:** login runs
+  before JOIN, so a JOIN reset would wipe it the moment it became useful. It is
+  started over by each new login instead (the handshake listener's constructor).
 - **Anything needing a countdown hangs off `tick()`**, driven by
   `ClientTickEvents.END_CLIENT_TICK`. That's how the scan timeout works; don't
   spin up threads or timers.
 - Packet handlers run on the client thread, but a `CompletableFuture` completed
   from elsewhere does not. Hop back with `mc.execute(...)` before touching client
-  state or sending chat — `ServerInsightCommand.printPlugins` already does.
+  state or sending chat — `PluginSection.printPlugins` already does.
 
 ## Conventions
 
@@ -104,14 +116,14 @@ bug — the location hover had two, and they had already drifted.
 | Anything sent to the Minecraft server | `state/PluginScanner` |
 | Mutable per-connection state, and clearing it | `state/ServerInsightRuntime` |
 | Brand string → software family | `detect/ServerSoftware` |
+| A colour no `ChatFormatting` constant matches | `text/Palette` |
 
 - **Tabs, not spaces**, in both Java and Gradle files. Match the surrounding file.
 - **All chat output goes through `ChatFormat`** (`kv`, `header`, `prefix`). Never
   build a raw `Component` line in the command — the branded prefix on every line
   is the mod's identity.
-- Colors: `ChatFormatting` constants where a vanilla color fits, the named RGB
-  constants at the top of `ServerInsightCommand` otherwise. Don't scatter new
-  hex literals through the file.
+- Colors: `ChatFormatting` constants where a vanilla color fits, `text/Palette`
+  otherwise. Don't scatter new hex literals through the sections.
 - Values the user will want elsewhere (address, coords, plugin list, individual
   plugin names) get a `ClickEvent.CopyToClipboard` plus a `HoverEvent` saying so.
   This is the mod's main quality-of-life feature; new fields should follow it.
@@ -120,8 +132,11 @@ bug — the location hover had two, and they had already drifted.
 - Comments (global rule: none unless WHY) — where one IS earned here: inference
   whose method isn't obvious. The TPS window and the scan timeout are the kind of
   thing that needs a line.
-- Keep files small, single responsibility, no spaghetti. If the command file
-  starts growing sections, split by concern (it's already close to the limit).
+- Keep files small, single responsibility, no spaghetti. A new output line goes in
+  the section it describes; `ServerInsightCommand` only decides which sections run
+  and in what order. The command was one 593-line file until 1.4.0.
+- **Format numbers with `Locale.ROOT`.** `String.format` follows the player's
+  locale, and a decimal comma broke copied coordinates for half of Europe.
 - Prefer minimal safe changes over broad rewrites. Preserve existing behaviour
   unless the request says to change it.
 - When removing a feature, clean up its registrations, imports and state. No
@@ -134,6 +149,12 @@ bug — the location hover had two, and they had already drifted.
 3. **Command-name fingerprints** (`/lp` → LuckPerms, `detect/CommandFingerprints`).
    Passive but a **guess** — a command name is not proof, and `/tab` or `/npc`
    could be anything.
+
+**The tree is not all the server's.** Fabric API copies the client's own commands
+into it so they tab-complete ("fabric-command-api-v2:client" among them), and the
+scan reported that as a server plugin whenever Fabric's inject ran before ours.
+`PluginScanner` skips every node the client's own dispatcher also has; keep that
+filter in front of all three tiers.
 
 Tier 3 lives in its own bucket (`guessedPlugins()`), gets its own `guess:N`
 counter in the summary, and renders greyed out with a trailing `?` and a hover

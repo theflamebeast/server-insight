@@ -3,9 +3,20 @@
 Notable changes per release, written for players rather than for the commit log.
 Starts at 1.2.0 — earlier releases predate this file.
 
-## Unreleased
+## 1.4.0
 
 **Minecraft 26.4.** Requires Fabric Loader 0.20.1+ and Java 25+.
+
+### Added
+
+- **Player counts side by side.** The Players line shows how many players the tab
+  list has next to what the server list's ping claimed, e.g. `3 in tab | server list
+  showed 47/100`. When the ping says more, it says why that can happen: a count for
+  a whole network, hidden players, or a padded number.
+- **View and simulation distance** the server runs, on a new Chunks line.
+- **Security line.** Online mode (accounts verified by Mojang) or offline mode
+  (anyone can join under any name), and whether the server enforces signed chat.
+  Behind a proxy, this is the proxy's login, which is the one that decides who gets in.
 
 ### Fixed
 

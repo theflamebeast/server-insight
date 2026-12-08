@@ -10,6 +10,9 @@ public enum ServerInsightRuntime {
 	private final PluginScanner pluginScanner = new PluginScanner();
 	private final AddressResolver addressResolver = new AddressResolver();
 
+	/** Not cleared by reset(): it is captured during login, before JOIN. See LoginAuth. */
+	private final LoginAuth loginAuth = new LoginAuth();
+
 	public TimingTracker timing() {
 		return timingTracker;
 	}
@@ -20,6 +23,10 @@ public enum ServerInsightRuntime {
 
 	public AddressResolver address() {
 		return addressResolver;
+	}
+
+	public LoginAuth loginAuth() {
+		return loginAuth;
 	}
 
 	/** On join AND on disconnect: a reading from the last server is worse than none. */

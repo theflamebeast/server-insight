@@ -11,6 +11,7 @@ import dev.flamebeast.serverinsight.state.ServerInsightRuntime;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.network.protocol.status.ServerStatus;
 import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -181,6 +182,11 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 	 */
 	private static void assertCommandRunsAndCompletesScan(ClientGameTestContext context) {
 		CapturedChat.clear();
+
+		// The test connection never pinged from the server list, so seed what a ping
+		// would have left: more players than the tab list shows, which is the case the
+		// Players line has to flag.
+		context.runOnClient(mc -> mc.getCurrentServer().players = new ServerStatus.Players(100, 47, List.of()));
 
 		// A decimal-comma locale, as on most of Europe. The copied coordinates are pasted
 		// into commands, which only parse a dot.
@@ -495,6 +501,11 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 			// The trailing "?" marks an inferred plugin in the list line.
 			{"LuckPerms?"},
 			{"Pos"},
+			{"Players", "1 in tab", "server list showed 47/100", "padded count"},
+			{"Chunks", "view", "simulation"},
+			// The test server runs online-mode=false, and a server only enforces signed
+			// chat in online mode, so both answers are fixed here.
+			{"Security", "offline mode", "signing not enforced"},
 			{"Dim"},
 			{"Time"},
 			{"Weather"},
