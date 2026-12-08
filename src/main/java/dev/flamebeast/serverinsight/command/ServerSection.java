@@ -141,7 +141,7 @@ final class ServerSection {
 				.append(Component.literal(ping.online() + "/" + ping.max()).withStyle(ChatFormatting.YELLOW));
 
 			if (ping.online() > inTab) {
-				value.append(Component.literal("  (a network-wide total, hidden players, or a padded count)")
+				value.append(Component.literal("  (an old ping, a network-wide total, hidden players, or a padded count)")
 					.withStyle(ChatFormatting.DARK_GRAY));
 			}
 		}
@@ -169,7 +169,7 @@ final class ServerSection {
 			case ONLINE -> Component.literal("online mode").withStyle(ChatFormatting.GREEN)
 				.append(Component.literal(" (accounts verified by Mojang)").withStyle(ChatFormatting.DARK_GRAY));
 			case OFFLINE -> Component.literal("offline mode").withStyle(ChatFormatting.GOLD)
-				.append(Component.literal(" (anyone can join under any name)").withStyle(ChatFormatting.DARK_GRAY));
+				.append(Component.literal(" (accounts not verified by Mojang)").withStyle(ChatFormatting.DARK_GRAY));
 			case ENCRYPTED_UNVERIFIED -> Component.literal("encrypted, accounts not verified").withStyle(ChatFormatting.GOLD);
 			case UNKNOWN -> Component.literal("login not seen").withStyle(ChatFormatting.DARK_GRAY);
 		};

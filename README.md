@@ -15,11 +15,11 @@ well it's ticking. One command, no server-side install.
   timezone and how far away the server is.
 - **Server details**: address, MOTD, version, protocol, difficulty, your permission level
 - **Player counts, side by side**: how many players the tab list shows next to what the server
-  list's ping claimed, flagged when the ping says more (a network-wide total, hidden players,
-  or a padded count)
+  list's ping claimed, flagged when the ping says more (an old ping, a network-wide total, hidden
+  players, or a padded count)
 - **View and simulation distance**: the chunk distances the server actually runs
 - **Security**: whether the server is in online mode (accounts verified by Mojang) or offline
-  mode (anyone can join under any name), and whether it enforces signed chat
+  mode (they aren't), and whether it enforces signed chat
 - **Location**: `/serverinsight` also reports where the address points, with the same details on hover
 - **Server software**: identifies Paper / Purpur / Folia / Spigot / Fabric / Forge / vanilla from the
   brand, with version, and tells you whether the server can run plugins at all. Detects when you're

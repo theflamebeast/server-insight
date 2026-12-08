@@ -501,11 +501,13 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 			// The trailing "?" marks an inferred plugin in the list line.
 			{"LuckPerms?"},
 			{"Pos"},
-			{"Players", "1 in tab", "server list showed 47/100", "padded count"},
+			{"Players", "1 in tab", "server list showed 47/100", "an old ping", "padded count"},
 			{"Chunks", "view", "simulation"},
 			// The test server runs online-mode=false, and a server only enforces signed
 			// chat in online mode, so both answers are fixed here.
-			{"Security", "offline mode", "signing not enforced"},
+			// "Not verified by Mojang", never "anyone can join": an offline-mode server
+			// can still run its own login plugin.
+			{"Security", "offline mode", "not verified by Mojang", "signing not enforced"},
 			{"Dim"},
 			{"Time"},
 			{"Weather"},
