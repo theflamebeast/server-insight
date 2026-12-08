@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version '1.19.3'
+	id 'net.fabricmc.fabric-loom' version '1.19.7'
 }
 
 version = project.mod_version
@@ -60,5 +60,15 @@ jar {
 	inputs.property 'archivesName', project.base.archivesName
 	from('LICENSE') {
 		rename { "${it}_${inputs.properties.archivesName}" }
+	}
+}
+
+// -PgraphicsBackend=opengl: the local control when the default Vulkan backend dies in
+// the GPU driver (see the minecraft-port skill). CI has no working OpenGL, so there is
+// no default here.
+tasks.named('runClientGameTest') {
+	def backend = providers.gradleProperty('graphicsBackend').orNull
+	if (backend != null) {
+		args '--graphicsBackend', backend
 	}
 }

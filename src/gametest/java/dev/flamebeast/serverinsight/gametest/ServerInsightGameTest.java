@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.flamebeast.serverinsight.detect.CommandFingerprints;
 import dev.flamebeast.serverinsight.detect.LocationInfo;
 import dev.flamebeast.serverinsight.detect.ServerMods;
+import dev.flamebeast.serverinsight.mixin.CommandBoxAccessor;
 import dev.flamebeast.serverinsight.state.AddressResolver;
 import dev.flamebeast.serverinsight.state.GeoLocator;
 import dev.flamebeast.serverinsight.state.ServerInsightRuntime;
@@ -28,7 +29,7 @@ import java.util.Set;
  * Mixins are matched by method name at runtime, so a Mojang rename of handleSetTime,
  * handleCommands or handleCommandSuggestions leaves the build green and breaks the mod
  * on launch. The mixin config uses defaultRequire 1, so a missing target throws while
- * ClientPacketListener is being loaded — connecting to the server below is therefore
+ * the packet listener is being loaded — connecting to the server below is therefore
  * enough to catch it, before a single assertion runs.
  *
  * The assertions cover the failure the crash does NOT catch: a target that still exists
@@ -56,7 +57,7 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 			// scan silently no-ops because it never finds a version alias to probe.
 			// Opping is what makes the tab-completion path reachable at all here.
 			server.runCommand("op " + context.computeOnClient(mc -> mc.getUser().getName()));
-			context.waitFor(mc -> mc.getConnection().getCommands().getRoot().getChild("version") != null, SLOW_TIMEOUT);
+			context.waitFor(mc -> ((CommandBoxAccessor) mc.getConnection().commandSuggestions()).serverinsight$dispatcher().getRoot().getChild("version") != null, SLOW_TIMEOUT);
 
 			assertCommandRegistered(context);
 			assertCommandTreeMixinFired(context);
@@ -201,7 +202,7 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 	 * server registers on purpose.
 	 */
 	private static void assertNoVanillaCommandFingerprinted(ClientGameTestContext context) {
-		List<String> collisions = context.computeOnClient(mc -> mc.getConnection().getCommands().getRoot()
+		List<String> collisions = context.computeOnClient(mc -> ((CommandBoxAccessor) mc.getConnection().commandSuggestions()).serverinsight$dispatcher().getRoot()
 			.getChildren().stream()
 			.map(node -> node.getName())
 			.filter(name -> !name.equals("lp"))

@@ -70,11 +70,17 @@ silently at compile time. This is the actual risk of a port:
 ```bash
 javap -p -cp ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/<MC>/minecraft-merged-deobf-<MC>.jar \
   net.minecraft.client.multiplayer.ClientPacketListener \
-  | grep -E 'handleSetTime|handleCommands|handleCommandSuggestions|commands'
+  net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl \
+  | grep -E 'handleSetTime|handleCommands|handleCommandSuggestions|commandSuggestions'
 ```
 
-Expect all three `handle*` methods with their packet parameter, plus the private
-`commands` dispatcher field the mixin `@Shadow`s. A missing one means the mod
+Expect all three `handle*` methods with their packet parameter, plus the
+`commandSuggestions` field the command-tree mixin `@Shadow`s. Check BOTH classes:
+26.4 moved `handleCommands` up to `ClientCommonPacketListenerImpl` when the command
+tree became a common packet, and a target that moved class is as fatal as a renamed
+one. Also `javap` `ServerSelectionList$OnlineServerEntry` for `extractContent`: an
+inject's handler parameters are not checked at compile time either, and 26.4 dropped
+its `mouseX`/`mouseY`/`partialTick`. A missing one means the mod
 will throw an injection failure on launch even though the build passed — fix the
 mixin, don't ship it.
 
@@ -123,7 +129,7 @@ Permissions (`PermissionSet` / `Permissions.COMMANDS_*`) and identifier accessor
 (`dimension().identifier()`, `unwrapKey()`) are the other two spots that have
 moved historically — check them if the build reddens there.
 
-Two that only show up at runtime, both hit on the 26.3 port:
+Three that only show up at runtime, the first two hit on the 26.3 port:
 
 - **Server-side behaviour changes, not just client API.** 26.3 made the server keep
   one pending suggestion request per player and overwrite older ones, which silently
@@ -135,6 +141,14 @@ Two that only show up at runtime, both hit on the 26.3 port:
   create backend` — when every backend fails, the client hangs at startup instead of
   exiting. Compare against Fabric API's own `client_test` job for that version
   (`.github/workflows/build.yml` on its version branch), which is the known-good setup.
+- **The local GPU driver.** On 26.4 the gametest crashed with `VK_ERROR_DEVICE_LOST`
+  (NVIDIA driver 621.47, Vulkan) right after the window resized, once on the connect
+  screen before any of our code had drawn. Rerun on OpenGL as the control:
+  `./gradlew runClientGameTest -PgraphicsBackend=opengl`. Passing there and dying on
+  Vulkan with nothing of ours in the stack means the driver, not the mod. Never make
+  OpenGL the default: it does not work on the CI runner. And keep the shell out of
+  `build/run/clientGameTest`: the task deletes that folder on every run, and a shell
+  sitting inside it fails the run with "Unable to delete directory".
 
 ## 5. Reclaim the disk the old version is now holding
 

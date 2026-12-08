@@ -33,7 +33,9 @@ mixin/EntryGeometryAccessor  interface mixin to reach the entry's layout accesso
 mixin/SelectionListAccessor  invoker for the list's protected scrollBarX()
 text/ChatFormat              branded prefix, gradient header, key/value lines
 text/LocationTooltip         the location hover, shared by the flag and the command
-mixin/…NetworkHandlerMixin   3 injects on ClientPacketListener
+mixin/ClientPlayNetwork…Mixin  2 injects on ClientPacketListener: time, suggestions
+mixin/ClientCommonPacket…Mixin handleCommands, the command tree (moved here in 26.4)
+mixin/CommandBoxAccessor     reaches the dispatcher inside the client's SuggestionBox
 ```
 
 **A mixin the gametest never loads is an unguarded mixin.** Injection failures
@@ -262,12 +264,15 @@ falls back to Mesa's software Vulkan — see the comment in `build.yml`.
 This is the single most important thing to know about this repo. Mixins are
 matched by **method name at runtime**, not at compile time. If Mojang renames
 `handleSetTime`, the build stays green and the mod dies on launch with an
-injection failure. The three targets in
-`src/main/java/dev/flamebeast/serverinsight/mixin/ClientPlayNetworkHandlerMixin.java`
-are the whole risk surface.
+injection failure. The three packet injects (`ClientPlayNetworkHandlerMixin`,
+`ClientCommonPacketListenerMixin`) and the server-list flag
+(`ServerEntryFlagMixin`) are the whole risk surface. Targets move between classes
+too: 26.4 moved `handleCommands` from `ClientPacketListener` up to
+`ClientCommonPacketListenerImpl` and dropped `extractContent`'s mouse parameters,
+and the build stayed green through both.
 
 `./gradlew runClientGameTest` is the real answer: the mixin config sets
-`defaultRequire: 1`, so a missing target throws while `ClientPacketListener`
+`defaultRequire: 1`, so a missing target throws while the packet listener
 loads, and the test crashes on connect before any assertion runs. The test also
 asserts each inject actually *fired*, which catches the subtler case where the
 method still exists but is no longer called on the path we assumed.
@@ -276,11 +281,14 @@ Cheap check without launching the game — javap the remapped jar Loom cached:
 
 ```bash
 javap -p -cp ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/<VER>/minecraft-merged-deobf-<VER>.jar \
-  net.minecraft.client.multiplayer.ClientPacketListener | grep -E 'handleSetTime|handleCommands|handleCommandSuggestions'
+  net.minecraft.client.multiplayer.ClientPacketListener \
+  net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl \
+  | grep -E 'handleSetTime|handleCommands|handleCommandSuggestions|commandSuggestions'
 ```
 
-All three must be present with the expected packet parameter. If they are, the
-mixin will apply. `runClient` is the real proof; the javap check is the fast one.
+All three `handle*` methods must be present with the expected packet parameter,
+plus the `commandSuggestions` field. If they are, the packet mixins will apply.
+`runClient` is the real proof; the javap check is the fast one.
 
 - **This mod ships to real users on Modrinth.** A broken build is a mod that
   crashes someone's client on launch. Don't push a version bump you haven't at

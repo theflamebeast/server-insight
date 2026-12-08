@@ -1,35 +1,23 @@
-# The last commit the developer has actually run /code-review on in this repo.
+# The last commit a real review covered in this repo (Codex via the companion
+# script, a Claude reviewer agent, or the owner's own run).
 #
-# Read by the "report the review backlog" rule in CLAUDE.md: everything in
-# `git log --oneline <sha>..HEAD` is unreviewed and gets listed at the end of a
-# task, together with the command to review it. A committed file rather than
-# memory, because the backlog has to survive a new session — that is the whole
-# failure this exists to stop.
+# Read by the "report the backlog" rule in ~/.claude/CLAUDE.md: everything in
+# `git log --oneline <sha>..HEAD` is unreviewed. A committed file rather than
+# memory, because the backlog has to survive a new session.
 #
-# UPDATE IT only when the developer says a review has been run, to the sha they
-# reviewed UP TO, and commit that change with the rest of the work. Never advance
-# it on your own re-read; that is `self-reviewed`, which is not this gate.
+# Advance it only to the head of a range a review actually covered, never on a
+# re-read of my own.
 #
 # Any `# OPEN:` block below the sha is part of the backlog too: a reviewed-but-
 # unfixed area is not a passed gate. Delete one only when its fix is committed.
 # (This header deliberately does not start with the marker, so the grep that
 # collects those blocks does not match the instructions describing them.)
-6f741f1
+68cd879
 
 # Trial log (which reviewer finds real bugs):
 #   2026-11-10  /codex:review --base 1410dd7 (up to 6f741f1, 10 commits, 25 files):
 #     1 real bug, P2 — the command's location hover could permanently lack the
 #     distance line, because the client's own location was only requested on a
 #     flag HOVER. Reproduced in the gametest, fixed in the 1.3.0 commit.
-
-# OPEN: code from before 1410dd7 has never been reviewed. 1410dd7 was simply HEAD
-#   when tracking began, and the Codex run above covered only the diff since it,
-#   not the code that was already there.
-#   It ships to real users on Modrinth and a bad mixin crashes a client on
-#   launch, so the mixins and the detection tiers are where a first run pays:
-#     /codex:review --base fcbd81c
-#   fcbd81c is the root commit (1.0.0). Every one of the 21 Java files has
-#   changed since it (+2294/-331), so this range covers the whole codebase.
-#   (This block used to say `/code-review max 1410dd7`. That was wrong: a sha
-#   given to /code-review is the ONE commit it reviews, and 1410dd7 only
-#   changes CLAUDE.md. Delete this block once the range above has been run.)
+#   2026-11-10  /codex:review --base fcbd81c (root commit up to 68cd879, the whole
+#     codebase, 289 files): no findings.

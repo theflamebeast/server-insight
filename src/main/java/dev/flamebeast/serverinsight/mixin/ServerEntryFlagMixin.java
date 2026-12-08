@@ -5,11 +5,11 @@ import dev.flamebeast.serverinsight.state.GeoLocator;
 import dev.flamebeast.serverinsight.text.LocationTooltip;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -45,8 +45,7 @@ public abstract class ServerEntryFlagMixin {
 	// being pinged, and TAIL only injects at the final return — so rows in that state
 	// never got a flag, which looked like the lookup had failed for them.
 	@Inject(method = "extractContent", at = @At("RETURN"))
-	private void serverinsight_drawFlag(GuiGraphicsExtractor extractor, int mouseX, int mouseY,
-			boolean hovered, float partialTick, CallbackInfo ci) {
+	private void serverinsight_drawFlag(GuiGraphicsExtractor extractor, boolean hovered, CallbackInfo ci) {
 		if (serverData == null || serverData.ip == null) {
 			return;
 		}
@@ -68,7 +67,7 @@ public abstract class ServerEntryFlagMixin {
 		// Passing the destination size as the region drew the top-left 16x12 of a 32x24
 		// flag, which looked like a corner of the flag rather than a small one.
 		extractor.blit(
-			RenderPipelines.GUI_TEXTURED,
+			GuiPipeline.TEXTURED,
 			Identifier.fromNamespaceAndPath("serverinsight", "textures/gui/flags/" + location.countryCode() + ".png"),
 			x, y,
 			0.0F, 0.0F,
@@ -77,6 +76,8 @@ public abstract class ServerEntryFlagMixin {
 			TEXTURE_WIDTH, TEXTURE_HEIGHT
 		);
 
+		int mouseX = extractor.mouseX();
+		int mouseY = extractor.mouseY();
 		if (mouseX >= x && mouseX < x + FLAG_WIDTH && mouseY >= y && mouseY < y + FLAG_HEIGHT) {
 			extractor.setComponentTooltipForNextFrame(Minecraft.getInstance().font,
 				LocationTooltip.lines(location, GeoLocator.localLocation()), mouseX, mouseY);
