@@ -20,7 +20,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * End-to-end check that Server Insight still works against a real multiplayer server.
@@ -152,13 +154,21 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 	private static void assertCommandRunsAndCompletesScan(ClientGameTestContext context) {
 		CapturedChat.clear();
 
-		TestInput input = context.getInput();
-		input.pressKey(options -> options.keyChat);
-		context.waitTick();
-		input.typeChars("/serverinsight");
-		input.pressKey(InputConstants.KEY_RETURN);
+		// A decimal-comma locale, as on most of Europe. The copied coordinates are pasted
+		// into commands, which only parse a dot.
+		Locale original = Locale.getDefault();
+		Locale.setDefault(Locale.GERMANY);
+		try {
+			TestInput input = context.getInput();
+			input.pressKey(options -> options.keyChat);
+			context.waitTick();
+			input.typeChars("/serverinsight");
+			input.pressKey(InputConstants.KEY_RETURN);
 
-		context.waitFor(mc -> CapturedChat.hasLineContaining("Support:"), SLOW_TIMEOUT);
+			context.waitFor(mc -> CapturedChat.hasLineContaining("Support:"), SLOW_TIMEOUT);
+		} finally {
+			Locale.setDefault(original);
+		}
 
 		Set<String> detected = context.computeOnClient(mc -> ServerInsightRuntime.INSTANCE.plugins().combinedPlugins());
 
@@ -474,6 +484,16 @@ public final class ServerInsightGameTest implements FabricClientGameTest {
 		// promises users it says so — a refactor that drops these is a real regression.
 		if (!CapturedChat.hasLineContaining("(est)")) {
 			throw new AssertionError("the TPS line lost its \"(est)\" qualifier\nactual output:\n  "
+				+ String.join("\n  ", lines));
+		}
+
+		Pattern dotCoordinates = Pattern.compile("Pos.*-?\\d+\\.\\d, -?\\d+\\.\\d, -?\\d+\\.\\d");
+		Pattern dotTps = Pattern.compile("\\d+\\.\\d\\d TPS");
+		boolean coordinatesOk = lines.stream().anyMatch(line -> dotCoordinates.matcher(line).find());
+		boolean tpsOk = lines.stream().anyMatch(line -> dotTps.matcher(line).find());
+		if (!coordinatesOk || !tpsOk) {
+			throw new AssertionError("numbers followed the default locale instead of using a dot"
+				+ " (coordinates ok: " + coordinatesOk + ", TPS ok: " + tpsOk + ")\nactual output:\n  "
 				+ String.join("\n  ", lines));
 		}
 

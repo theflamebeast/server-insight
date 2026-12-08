@@ -130,7 +130,7 @@ public final class ServerInsightCommand {
 		// ms/t used to sit here as 1000/tps, which is just the TPS restated and reads
 		// like a second, independent measurement. Real ms/t is how long the server
 		// spends processing a tick, which a client cannot see.
-		Component value = Component.literal(String.format("%.2f", tps)).withStyle(color)
+		Component value = Component.literal(String.format(Locale.ROOT, "%.2f", tps)).withStyle(color)
 			.append(Component.literal(" TPS").withStyle(ChatFormatting.GRAY))
 			.append(Component.literal(" (est)").withStyle(ChatFormatting.DARK_GRAY));
 		send(source, ChatFormat.kv("Perf", value));
@@ -402,8 +402,8 @@ public final class ServerInsightCommand {
 			.append(pingText);
 		send(source, ChatFormat.kv("Mode", combined));
 
-		String coordsCopy = String.format("%.1f %.1f %.1f", player.getX(), player.getY(), player.getZ());
-		Component pos = Component.literal(String.format("%.1f, %.1f, %.1f", player.getX(), player.getY(), player.getZ()))
+		String coordsCopy = String.format(Locale.ROOT, "%.1f %.1f %.1f", player.getX(), player.getY(), player.getZ());
+		Component pos = Component.literal(String.format(Locale.ROOT, "%.1f, %.1f, %.1f", player.getX(), player.getY(), player.getZ()))
 			.setStyle(Style.EMPTY
 				.withColor(TextColor.fromLegacyFormat(ChatFormatting.GRAY))
 				.withClickEvent(new ClickEvent.CopyToClipboard(coordsCopy))
@@ -505,7 +505,7 @@ public final class ServerInsightCommand {
 		long adjusted = Math.floorMod(dayTick + 6000L, 24000L);
 		int hours = (int) (adjusted / 1000L);
 		int minutes = (int) ((adjusted % 1000L) * 60L / 1000L);
-		return String.format("%02d:%02d", hours, minutes);
+		return String.format(Locale.ROOT, "%02d:%02d", hours, minutes);
 	}
 
 	private static int safeOnlineCount(ClientPacketListener network) {
