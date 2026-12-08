@@ -12,7 +12,7 @@
 # unfixed area is not a passed gate. Delete one only when its fix is committed.
 # (This header deliberately does not start with the marker, so the grep that
 # collects those blocks does not match the instructions describing them.)
-5621bd2
+eb74151
 
 # Trial log (which reviewer finds real bugs):
 #   2026-11-10  /codex:review --base 1410dd7 (up to 6f741f1, 10 commits, 25 files):
@@ -29,6 +29,14 @@
 #     tooltip in the same method uses); 1 recorded below. Give that agent a Bash
 #     tool next time, or do the bytecode half myself.
 #   2026-12-08  locale fix, c8ef9c8..5621bd2: Codex, no findings.
+#   2026-12-08  1.4.0, 5621bd2..3ea78ff: Codex no findings (and confirmed the command
+#     split preserves output). Claude agent: 2 real wording overclaims (offline
+#     mode "anyone can join", Players hint missing "an old ping"), fixed in
+#     eb74151 (Codex: clean). Its third point is accepted, not fixed: a client
+#     mod with its own /version would hide the server's /version from the
+#     probes, because Fabric merges both into one node; unfiltered, the client
+#     commands showed up as server plugins, which is worse and far commoner.
+#     So far Codex has found 1 real bug in 5 runs, the Claude agent 2 in 2.
 
 # OPEN: the command tree can arrive in the CONFIGURATION phase (Claude reviewer,
 #   2026-12-08). 26.4 registers ClientboundCommandsPacket in ConfigurationProtocols
